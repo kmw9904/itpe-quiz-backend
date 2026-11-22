@@ -6,6 +6,7 @@ import { fail } from "@/lib/http";
 const groupedSchema = z.object({
   itpe: z.array(z.string()).default([]),
   bigdata: z.array(z.string()).default([]),
+  bigdata_practical: z.array(z.string()).default([]),
   gov: z.array(z.string()).default([]),
   network: z.array(z.string()).default([]),
 });
@@ -14,7 +15,7 @@ const bulkSchema = z.object({
   grouped: groupedSchema,
 });
 
-const EXAMS = ["itpe", "bigdata", "gov", "network"] as const;
+const EXAMS = ["itpe", "bigdata", "bigdata_practical", "gov", "network"] as const;
 
 function uniqueStrings(values: string[]) {
   return [
@@ -38,6 +39,7 @@ export async function POST(request: Request) {
     const grouped = {
       itpe: uniqueStrings(body.grouped.itpe),
       bigdata: uniqueStrings(body.grouped.bigdata),
+      bigdata_practical: uniqueStrings(body.grouped.bigdata_practical),
       gov: uniqueStrings(body.grouped.gov),
       network: uniqueStrings(body.grouped.network),
     };
@@ -71,6 +73,7 @@ export async function POST(request: Request) {
       counts: {
         itpe: grouped.itpe.length,
         bigdata: grouped.bigdata.length,
+        bigdata_practical: grouped.bigdata_practical.length,
         gov: grouped.gov.length,
         network: grouped.network.length,
         total: rows.length,

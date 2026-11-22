@@ -11,6 +11,7 @@ datasource db {
 enum ExamId {
   itpe
   bigdata
+  bigdata_practical
   gov
   network
 }

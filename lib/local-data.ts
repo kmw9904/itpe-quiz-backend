@@ -1,6 +1,6 @@
 import type { ExamId as PrismaExamId, Prisma } from "@prisma/client";
 
-export type ExamId = "itpe" | "bigdata" | "gov" | "network";
+export type ExamId = "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network";
 
 export type SubjectScores = {
   subject1: number;
@@ -77,10 +77,10 @@ export type LocalSnapshotInput = {
 };
 
 export const DEFAULT_USER_STATE: UserStateInput = {
-  starredIdsByExam: { itpe: [], bigdata: [], gov: [], network: [] },
-  wrongIdsByExam: { itpe: [], bigdata: [], gov: [], network: [] },
+  starredIdsByExam: { itpe: [], bigdata: [], bigdata_practical: [], gov: [], network: [] },
+  wrongIdsByExam: { itpe: [], bigdata: [], bigdata_practical: [], gov: [], network: [] },
   examResults: [],
-  questionStatsByExam: { itpe: {}, bigdata: {}, gov: {}, network: {} },
+  questionStatsByExam: { itpe: {}, bigdata: {}, bigdata_practical: {}, gov: {}, network: {} },
 };
 
 export function emptyPerQuestionProgress(): PerQuestionProgress {
@@ -95,7 +95,7 @@ export function emptyPerQuestionProgress(): PerQuestionProgress {
 }
 
 function parseExamId(value: unknown): ExamId {
-  return value === "bigdata" ? "bigdata" : value === "gov" ? "gov" : value === "network" ? "network" : "itpe";
+  return value === "bigdata" ? "bigdata" : value === "bigdata_practical" ? "bigdata_practical" : value === "gov" ? "gov" : value === "network" ? "network" : "itpe";
 }
 
 export function toPrismaExamId(value: ExamId): PrismaExamId {
@@ -213,6 +213,9 @@ export function normalizeUserState(input: unknown): UserStateInput {
     bigdata: Array.isArray((parsed as any).starredIdsByExam?.bigdata)
       ? (parsed as any).starredIdsByExam.bigdata.map((item: unknown) => String(item))
       : [],
+    bigdata_practical: Array.isArray((parsed as any).starredIdsByExam?.bigdata_practical)
+      ? (parsed as any).starredIdsByExam.bigdata_practical.map((item: unknown) => String(item))
+      : [],
     gov: Array.isArray((parsed as any).starredIdsByExam?.gov)
       ? (parsed as any).starredIdsByExam.gov.map((item: unknown) => String(item))
       : [],
@@ -229,6 +232,9 @@ export function normalizeUserState(input: unknown): UserStateInput {
         : [],
     bigdata: Array.isArray((parsed as any).wrongIdsByExam?.bigdata)
       ? (parsed as any).wrongIdsByExam.bigdata.map((item: unknown) => String(item))
+      : [],
+    bigdata_practical: Array.isArray((parsed as any).wrongIdsByExam?.bigdata_practical)
+      ? (parsed as any).wrongIdsByExam.bigdata_practical.map((item: unknown) => String(item))
       : [],
     gov: Array.isArray((parsed as any).wrongIdsByExam?.gov)
       ? (parsed as any).wrongIdsByExam.gov.map((item: unknown) => String(item))
@@ -294,6 +300,7 @@ export function normalizeUserState(input: unknown): UserStateInput {
     questionStatsByExam: {
       itpe: normalizeQuestionStatsRecord((parsed as any).questionStatsByExam?.itpe),
       bigdata: normalizeQuestionStatsRecord((parsed as any).questionStatsByExam?.bigdata),
+      bigdata_practical: normalizeQuestionStatsRecord((parsed as any).questionStatsByExam?.bigdata_practical),
       gov: normalizeQuestionStatsRecord((parsed as any).questionStatsByExam?.gov),
       network: normalizeQuestionStatsRecord((parsed as any).questionStatsByExam?.network),
     },

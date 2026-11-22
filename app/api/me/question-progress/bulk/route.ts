@@ -18,6 +18,7 @@ const statSchema = z.object({
 const groupedWrongSchema = z.object({
   itpe: z.array(z.string()).default([]),
   bigdata: z.array(z.string()).default([]),
+  bigdata_practical: z.array(z.string()).default([]),
   gov: z.array(z.string()).default([]),
   network: z.array(z.string()).default([]),
 });
@@ -25,6 +26,7 @@ const groupedWrongSchema = z.object({
 const groupedStatsSchema = z.object({
   itpe: z.record(statSchema).default({}),
   bigdata: z.record(statSchema).default({}),
+  bigdata_practical: z.record(statSchema).default({}),
   gov: z.record(statSchema).default({}),
   network: z.record(statSchema).default({}),
 });
@@ -34,7 +36,7 @@ const bulkSchema = z.object({
   statsGrouped: groupedStatsSchema,
 });
 
-const EXAMS = ["itpe", "bigdata", "gov", "network"] as const;
+const EXAMS = ["itpe", "bigdata", "bigdata_practical", "gov", "network"] as const;
 
 function uniqueStrings(values: string[]) {
   return [
@@ -58,6 +60,7 @@ export async function POST(request: Request) {
     const wrongGrouped = {
       itpe: uniqueStrings(body.wrongGrouped.itpe),
       bigdata: uniqueStrings(body.wrongGrouped.bigdata),
+      bigdata_practical: uniqueStrings(body.wrongGrouped.bigdata_practical),
       gov: uniqueStrings(body.wrongGrouped.gov),
       network: uniqueStrings(body.wrongGrouped.network),
     };

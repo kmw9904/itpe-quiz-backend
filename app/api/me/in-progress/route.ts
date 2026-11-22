@@ -9,7 +9,7 @@ const upsertSchema = z.object({
 });
 
 const deleteSchema = z.object({
-  examId: z.enum(["itpe", "bigdata", "gov", "network"]).optional(),
+  examId: z.enum(["itpe", "bigdata", "bigdata_practical", "gov", "network"]).optional(),
   mode: z.string().optional(),
 });
 
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
     const rows = await prisma.inProgressSession.findMany({
       where: {
         userId: user.id,
-        ...(examId ? { examId: examId as "itpe" | "bigdata" | "gov" | "network" } : {}),
+        ...(examId ? { examId: examId as "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network" } : {}),
         ...(mode ? { mode } : {}),
       },
       orderBy: { savedAt: "desc" },

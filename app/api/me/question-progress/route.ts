@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { fail } from "@/lib/http";
 
-const examIdSchema = z.enum(["itpe", "bigdata", "gov", "network"]);
+const examIdSchema = z.enum(["itpe", "bigdata", "bigdata_practical", "gov", "network"]);
 
 const statSchema = z.object({
   solvedCount: z.number().int().nonnegative(),
@@ -34,14 +34,14 @@ export async function GET(request: Request) {
       prisma.wrongQuestion.findMany({
         where: {
           userId: user.id,
-          ...(examId ? { examId: examId as "itpe" | "bigdata" | "gov" | "network" } : {}),
+          ...(examId ? { examId: examId as "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network" } : {}),
         },
         orderBy: { createdAt: "asc" },
       }),
       prisma.questionStat.findMany({
         where: {
           userId: user.id,
-          ...(examId ? { examId: examId as "itpe" | "bigdata" | "gov" | "network" } : {}),
+          ...(examId ? { examId: examId as "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network" } : {}),
         },
         orderBy: [{ examId: "asc" }, { questionId: "asc" }],
       }),
@@ -55,6 +55,9 @@ export async function GET(request: Request) {
           .map((item) => item.questionId),
         bigdata: wrongRows
           .filter((item) => item.examId === "bigdata")
+          .map((item) => item.questionId),
+        bigdata_practical: wrongRows
+          .filter((item) => item.examId === "bigdata_practical")
           .map((item) => item.questionId),
         gov: wrongRows
           .filter((item) => item.examId === "gov")
@@ -85,6 +88,24 @@ export async function GET(request: Request) {
         bigdata: Object.fromEntries(
           statRows
             .filter((item) => item.examId === "bigdata")
+            .map((item) => [
+              item.questionId,
+              {
+                solvedCount: item.solvedCount,
+                wrongCount: item.wrongCount,
+                correctStreak: item.correctStreak,
+                lastSolvedAt: item.lastSolvedAt?.getTime() ?? 0,
+                nextReviewAt: item.nextReviewAt?.getTime(),
+                year: item.year,
+                round: item.round,
+                type: item.type,
+                subjectType: item.subjectType ?? undefined,
+              },
+            ]),
+        ),
+        bigdata_practical: Object.fromEntries(
+          statRows
+            .filter((item) => item.examId === "bigdata_practical")
             .map((item) => [
               item.questionId,
               {
