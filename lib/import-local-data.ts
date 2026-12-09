@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import {
   normalizeLocalSnapshot,
   normalizeSessionMeta,
+  normalizeReviewState,
   toJson,
   toPrismaExamId,
 } from "@/lib/local-data";
@@ -13,6 +14,21 @@ export async function importLocalSnapshotSafe(
   localSnapshot: unknown,
 ) {
   const snapshot = normalizeLocalSnapshot(localSnapshot);
+  const incoming=normalizeReviewState(snapshot.userState.reviewStateByKey);
+  if(Object.keys(incoming).length){
+    // Serialize updates to this independent JSON field. A stale device cannot
+    // resurrect a removed review entry; a subsequent wrong answer can.
+    await prisma.$transaction(async tx=>{
+      await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "User" WHERE "id"=${userId} FOR UPDATE`);
+      const account=await tx.user.findUnique({where:{id:userId},select:{reviewState:true}});
+      const merged=normalizeReviewState(account?.reviewState);
+      for(const [key,entry] of Object.entries(incoming)){
+        const prev=merged[key];
+        if(!prev||entry.at>prev.at||(entry.at===prev.at&&!entry.wrong&&!entry.unsure))merged[key]=entry;
+      }
+      await tx.user.update({where:{id:userId},data:{reviewState:toJson(merged)}});
+    });
+  }
 
   const starredRows = (["itpe", "bigdata", "bigdata_practical", "gov", "network", "network_practical", "linux_master2_stage2"] as const).flatMap((examId) =>
     snapshot.userState.starredIdsByExam[examId].map((questionId) => ({

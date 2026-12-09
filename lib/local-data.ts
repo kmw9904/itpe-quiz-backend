@@ -51,7 +51,23 @@ export type ExamResultInput = {
   updatedAt: number;
 };
 
+export type ReviewMembership = {wrong:boolean;unsure:boolean;at:number};
+export type ReviewStateByKey = Record<string,ReviewMembership>;
+export function normalizeReviewState(value:unknown):ReviewStateByKey{
+  const result:ReviewStateByKey={};
+  if(!value||typeof value!=="object"||Array.isArray(value))return result;
+  const exams=new Set(["itpe","bigdata","bigdata_practical","gov","network","network_practical","linux_master2_stage2"]);
+  for(const [key,entry] of Object.entries(value)){
+    const colon=key.indexOf(":");
+    if(colon<1||colon===key.length-1||!exams.has(key.slice(0,colon))||!entry||typeof entry!=="object")continue;
+    const e=entry as Partial<ReviewMembership>;
+    if(typeof e.at==="number"&&Number.isFinite(e.at)&&e.at>=0&&typeof e.wrong==="boolean"&&typeof e.unsure==="boolean")
+      result[key]={wrong:e.wrong,unsure:e.unsure,at:e.at};
+  }
+  return result;
+}
 export type UserStateInput = {
+  reviewStateByKey?: ReviewStateByKey;
   starredIdsByExam: Record<ExamId, string[]>;
   wrongIdsByExam: Record<ExamId, string[]>;
   examResults: ExamResultInput[];
@@ -87,6 +103,7 @@ export type LocalSnapshotInput = {
 };
 
 export const DEFAULT_USER_STATE: UserStateInput = {
+  reviewStateByKey:{},
   starredIdsByExam: { itpe: [], bigdata: [], bigdata_practical: [], gov: [], network: [], network_practical: [], linux_master2_stage2: [] },
   wrongIdsByExam: { itpe: [], bigdata: [], bigdata_practical: [], gov: [], network: [], network_practical: [], linux_master2_stage2: [] },
   examResults: [],
@@ -311,6 +328,7 @@ export function normalizeUserState(input: unknown): UserStateInput {
     : [];
 
   return {
+    reviewStateByKey:normalizeReviewState(parsed.reviewStateByKey),
     starredIdsByExam,
     wrongIdsByExam,
     examResults,

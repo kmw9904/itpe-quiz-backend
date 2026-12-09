@@ -23,3 +23,9 @@ assert.equal(snapshot.inProgress.perQuestion.unsureByQid.q1,true);
 assert.deepEqual(snapshot.inProgress.choiceOrderByQid.q1,[1,3,2,4]);
 assert.deepEqual(JSON.parse(JSON.stringify(normalizeSessionMeta(null))).choiceOrderByQid,{});
 console.log("PASS: seven exam IDs, exact score, uncertain flags, original choice order and review resume metadata.");
+
+const review=normalizeLocalSnapshot({userState:{reviewStateByKey:{"linux_master2_stage2:q":{wrong:false,unsure:false,at:12},"network_practical:x":{wrong:true,unsure:true,at:20},"unknown:y":{wrong:true,unsure:false,at:1}}}});
+assert.equal(review.userState.reviewStateByKey["linux_master2_stage2:q"].wrong,false);
+assert.equal(review.userState.reviewStateByKey["network_practical:x"].at,20);
+assert.equal(Object.keys(review.userState.reviewStateByKey).length,2);
+console.log("PASS: manual review status payload is preserved and validated.");
