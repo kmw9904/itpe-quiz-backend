@@ -116,7 +116,8 @@ export async function importLocalSnapshotSafe(
         create: {
           examResultId: examResult.id,
           attemptNo: attempt.attemptNo,
-          score: attempt.score,
+          score: Math.round(attempt.score),
+          exactScore: attempt.score,
           total: attempt.total,
           passed: attempt.passed,
           wrongQids: attempt.wrongQids,
@@ -130,7 +131,8 @@ export async function importLocalSnapshotSafe(
           choiceOrderByQid: attempt.choiceOrderByQid ? toJson(attempt.choiceOrderByQid) : undefined,
         },
         update: {
-          score: attempt.score,
+          score: Math.round(attempt.score),
+          exactScore: attempt.score,
           total: attempt.total,
           passed: attempt.passed,
           wrongQids: attempt.wrongQids,

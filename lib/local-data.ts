@@ -60,7 +60,7 @@ export type UserStateInput = {
 
 export type SessionMeta = {
   choiceOrderByQid?: Record<string,number[]>;
-  previousAnswersByQid?: Record<string,{choice:number|null;inputs:string[];displayNo?:number}>;
+  previousAnswersByQid?: Record<string,{choice:number|null;inputs:string[];displayNo?:number;source?:"exam"|"study"}>;
   examStartedAt?: number; examMinutes?: number;
   studySessionId?: string; studySource?: "past"|"practice";
   studyFirstAnswers?: Record<string,boolean>; studyPreviewedIds?:string[];
@@ -335,7 +335,7 @@ export function normalizeSessionMeta(input:unknown):SessionMeta {
       const item=value as Record<string,unknown>;
       if(!Array.isArray(item.inputs))continue;
       previousAnswersByQid[id]={choice:typeof item.choice==="number"?item.choice:null,inputs:item.inputs.map(v=>String(v??"")),
-        ...(typeof item.displayNo==="number"?{displayNo:item.displayNo}:{})};
+        ...(typeof item.displayNo==="number"?{displayNo:item.displayNo}:{}),...(item.source==="exam"||item.source==="study"?{source:item.source}:{})};
     }
   }
   return {choiceOrderByQid:parseNumberArrayRecord(raw.choiceOrderByQid),previousAnswersByQid,

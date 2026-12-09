@@ -53,7 +53,7 @@ export async function GET(request: Request) {
         year: row.year,
         round: row.round,
         updatedAt: row.updatedAt,
-        attempts: row.attempts,
+        attempts: row.attempts.map(a=>({...a,score:a.exactScore??a.score})),
       })),
     });
   } catch (error) {
@@ -105,7 +105,8 @@ export async function POST(request: Request) {
         data: {
           examResultId: parent.id,
           attemptNo: lastAttemptNo + 1,
-          score: body.attempt.score,
+          score: Math.round(body.attempt.score),
+          exactScore: body.attempt.score,
           total: body.attempt.total,
           passed: body.attempt.passed,
           wrongQids: body.attempt.wrongQids,
@@ -122,7 +123,7 @@ export async function POST(request: Request) {
     return Response.json({
       ok: true,
       message: "시험 결과가 저장되었습니다.",
-      attempt: result,
+      attempt: {...result,score:result.exactScore??result.score},
     });
   } catch (error) {
     if (error instanceof Error && error.message === "UNAUTHORIZED") {

@@ -1,0 +1,25 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const ts=require("typescript");
+const source=fs.readFileSync("lib/local-data.ts","utf8");
+const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS},reportDiagnostics:true});
+assert.equal(compiled.diagnostics.length,0);
+const m={exports:{}};
+vm.runInNewContext(compiled.outputText,{module:m,exports:m.exports,require});
+const {normalizeLocalSnapshot,normalizeSessionMeta}=m.exports;
+const snapshot=JSON.parse(JSON.stringify(normalizeLocalSnapshot({
+ userState:{examResults:[{examId:"linux_master2_stage2",year:2022,round:2,attempts:[{attemptNo:1,score:73.75,total:100,passed:true,wrongQids:["q2"],perQuestionSnapshot:{selectedChoiceByQid:{q1:3},unsureByQid:{q1:true}},choiceOrderByQid:{q1:[2,3,1,4]}}]},{examId:"network_practical",year:2026,round:4,attempts:[]}]},
+ inProgress:{examId:"linux_master2_stage2",mode:"wrong",deckIds:["q1"],index:0,savedAt:10,perQuestion:{unsureByQid:{q1:true}},previousAnswersByQid:{q1:{choice:3,inputs:[],displayNo:2,source:"exam"}},choiceOrderByQid:{q1:[1,3,2,4]}}
+})));
+assert.equal(snapshot.userState.examResults[0].examId,"linux_master2_stage2");
+assert.equal(snapshot.userState.examResults[0].attempts[0].score,73.75);
+assert.equal(snapshot.userState.examResults[0].attempts[0].perQuestionSnapshot.unsureByQid.q1,true);
+assert.deepEqual(snapshot.userState.examResults[0].attempts[0].choiceOrderByQid.q1,[2,3,1,4]);
+assert.equal(snapshot.userState.examResults[1].examId,"network_practical");
+assert.equal(snapshot.inProgress.previousAnswersByQid.q1.source,"exam");
+assert.equal(snapshot.inProgress.previousAnswersByQid.q1.displayNo,2);
+assert.equal(snapshot.inProgress.perQuestion.unsureByQid.q1,true);
+assert.deepEqual(snapshot.inProgress.choiceOrderByQid.q1,[1,3,2,4]);
+assert.deepEqual(JSON.parse(JSON.stringify(normalizeSessionMeta(null))).choiceOrderByQid,{});
+console.log("PASS: seven exam IDs, exact score, uncertain flags, original choice order and review resume metadata.");

@@ -79,7 +79,7 @@ export async function buildSnapshotForUser(userId: string): Promise<LocalSnapsho
     updatedAt: result.updatedAt.getTime(),
     attempts: result.attempts.map((attempt) => ({
       attemptNo: attempt.attemptNo,
-      score: attempt.score,
+      score: attempt.exactScore ?? attempt.score,
       total: attempt.total,
       passed: attempt.passed,
       wrongQids: attempt.wrongQids,

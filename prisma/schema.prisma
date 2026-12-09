@@ -128,7 +128,8 @@ model ExamAttempt {
   examResultId        String
   examResult          ExamResult @relation(fields: [examResultId], references: [id], onDelete: Cascade)
   attemptNo           Int
-  score               Float
+  score               Int
+  exactScore          Float?
   total               Int
   passed              Boolean
   wrongQids           String[]

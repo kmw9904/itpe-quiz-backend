@@ -86,7 +86,8 @@ export async function POST(request: Request) {
       const attemptRows = item.attempts.map((attempt) => ({
         examResultId: parent.id,
         attemptNo: attempt.attemptNo,
-        score: attempt.score,
+        score: Math.round(attempt.score),
+        exactScore: attempt.score,
         total: attempt.total,
         passed: attempt.passed,
         wrongQids: attempt.wrongQids,

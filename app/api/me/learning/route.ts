@@ -31,12 +31,23 @@ function mergeProgress(a:Record<string,Item>,b:Record<string,Item>){
   }
   return out;
 }
+function normalizeRemoved(value:unknown):Record<string,number>{
+  if(!value||typeof value!=="object"||Array.isArray(value))return {};
+  return Object.fromEntries(Object.entries(value).filter(([key,at])=>key.includes(":")&&typeof at==="number"&&Number.isFinite(at))) as Record<string,number>;
+}
+function mergeRemoved(a:Record<string,number>,b:Record<string,number>){
+  const result={...a};
+  for(const [key,at] of Object.entries(b))result[key]=Math.max(result[key]??0,at);
+  return result;
+}
 function normalize(value:unknown) {
   const obj=value&&typeof value==="object"&&!Array.isArray(value)?value as Item:{};
+  const removed=normalizeRemoved(obj.unsureRemovedAt);
   return {
+    unsureRemovedAt:removed,
     progressByExam:progressRecords(obj.progressByExam),
     events:records(obj.events,10000).filter(e=>typeof e.id==="string"&&typeof e.at==="number"),
-    unsure:records(obj.unsure,2000).filter(e=>typeof e.questionId==="string"),
+    unsure:records(obj.unsure,2000).filter(e=>typeof e.questionId==="string"&&Number(e.addedAt)> (removed[String(e.examId??"")+":"+e.questionId]??0)),
     wrongReasons:records(obj.wrongReasons,2000).filter(e=>typeof e.questionId==="string"),
     topicTrainings:records(obj.topicTrainings,200).filter(e=>typeof e.id==="string"),
     studyRuns:records(obj.studyRuns,200).filter(e=>typeof e.id==="string"),
@@ -57,10 +68,12 @@ function merge(a:unknown,b:unknown) {
   const time=(field:string)=>(x:Item)=>typeof x[field]==="number"?x[field] as number:0;
   const keyId=(x:Item)=>typeof x.id==="string"?x.id:"";
   const perQuestion=(x:Item)=>String(x.examId??"")+":"+String(x.questionId??"");
+  const removed=mergeRemoved(left.unsureRemovedAt,right.unsureRemovedAt);
   return {
+    unsureRemovedAt:removed,
     progressByExam:mergeProgress(left.progressByExam,right.progressByExam),
     events:union(left.events,right.events,keyId,time("at"),10000),
-    unsure:union(left.unsure,right.unsure,perQuestion,time("addedAt"),2000),
+    unsure:union(left.unsure,right.unsure,perQuestion,time("addedAt"),2000).filter(e=>time("addedAt")(e)>(removed[perQuestion(e)]??0)),
     wrongReasons:union(left.wrongReasons,right.wrongReasons,perQuestion,time("updatedAt"),2000),
     topicTrainings:union(left.topicTrainings,right.topicTrainings,keyId,time("completedAt"),200),
     studyRuns:union(left.studyRuns,right.studyRuns,keyId,time("completedAt"),200),
