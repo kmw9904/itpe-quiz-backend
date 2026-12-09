@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { fail } from "@/lib/http";
 
 const writeSchema = z.object({
-  examId: z.enum(["itpe", "bigdata", "bigdata_practical", "gov", "network"]),
+  examId: z.enum(["itpe", "bigdata", "bigdata_practical", "gov", "network", "network_practical", "linux_master2_stage2"]),
   questionId: z.string().trim().min(1),
 });
 
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     const rows = await prisma.starredQuestion.findMany({
       where: {
         userId: user.id,
-        ...(examId ? { examId: examId as "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network" } : {}),
+        ...(examId ? { examId: examId as "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network" | "network_practical" | "linux_master2_stage2" } : {}),
       },
       orderBy: { createdAt: "asc" },
     });
@@ -31,6 +31,8 @@ export async function GET(request: Request) {
         bigdata_practical: rows.filter((item) => item.examId === "bigdata_practical").map((item) => item.questionId),
         gov: rows.filter((item) => item.examId === "gov").map((item) => item.questionId),
         network: rows.filter((item) => item.examId === "network").map((item) => item.questionId),
+        network_practical: rows.filter((item) => item.examId === "network_practical").map((item) => item.questionId),
+        linux_master2_stage2: rows.filter((item) => item.examId === "linux_master2_stage2").map((item) => item.questionId),
       },
     });
   } catch (error) {

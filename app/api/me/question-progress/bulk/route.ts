@@ -21,6 +21,8 @@ const groupedWrongSchema = z.object({
   bigdata_practical: z.array(z.string()).default([]),
   gov: z.array(z.string()).default([]),
   network: z.array(z.string()).default([]),
+  network_practical: z.array(z.string()).default([]),
+  linux_master2_stage2: z.array(z.string()).default([]),
 });
 
 const groupedStatsSchema = z.object({
@@ -29,6 +31,8 @@ const groupedStatsSchema = z.object({
   bigdata_practical: z.record(statSchema).default({}),
   gov: z.record(statSchema).default({}),
   network: z.record(statSchema).default({}),
+  network_practical: z.record(statSchema).default({}),
+  linux_master2_stage2: z.record(statSchema).default({}),
 });
 
 const bulkSchema = z.object({
@@ -36,7 +40,7 @@ const bulkSchema = z.object({
   statsGrouped: groupedStatsSchema,
 });
 
-const EXAMS = ["itpe", "bigdata", "bigdata_practical", "gov", "network"] as const;
+const EXAMS = ["itpe", "bigdata", "bigdata_practical", "gov", "network", "network_practical", "linux_master2_stage2"] as const;
 
 function uniqueStrings(values: string[]) {
   return [
@@ -63,6 +67,8 @@ export async function POST(request: Request) {
       bigdata_practical: uniqueStrings(body.wrongGrouped.bigdata_practical),
       gov: uniqueStrings(body.wrongGrouped.gov),
       network: uniqueStrings(body.wrongGrouped.network),
+      network_practical: uniqueStrings(body.wrongGrouped.network_practical),
+      linux_master2_stage2: uniqueStrings(body.wrongGrouped.linux_master2_stage2),
     };
 
     const wrongRows = EXAMS.flatMap((examId) =>

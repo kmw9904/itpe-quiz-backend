@@ -2,14 +2,14 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { fail } from "@/lib/http";
-import { normalizeInProgress, toJson, toPrismaExamId } from "@/lib/local-data";
+import { normalizeInProgress, normalizeSessionMeta, toJson, toPrismaExamId } from "@/lib/local-data";
 
 const upsertSchema = z.object({
   session: z.unknown(),
 });
 
 const deleteSchema = z.object({
-  examId: z.enum(["itpe", "bigdata", "bigdata_practical", "gov", "network"]).optional(),
+  examId: z.enum(["itpe", "bigdata", "bigdata_practical", "gov", "network", "network_practical", "linux_master2_stage2"]).optional(),
   mode: z.string().optional(),
 });
 
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
     const rows = await prisma.inProgressSession.findMany({
       where: {
         userId: user.id,
-        ...(examId ? { examId: examId as "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network" } : {}),
+        ...(examId ? { examId: examId as "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network" | "network_practical" | "linux_master2_stage2" } : {}),
         ...(mode ? { mode } : {}),
       },
       orderBy: { savedAt: "desc" },
@@ -70,6 +70,7 @@ export async function PUT(request: Request) {
         index: session.index,
         activeExam: session.activeExam ? toJson(session.activeExam) : undefined,
         perQuestion: toJson(session.perQuestion),
+        sessionMeta: toJson(normalizeSessionMeta(session)),
         examSessionWrongQids: session.examSessionWrongQids ?? [],
         savedAt: new Date(session.savedAt),
       },
@@ -78,6 +79,7 @@ export async function PUT(request: Request) {
         index: session.index,
         activeExam: session.activeExam ? toJson(session.activeExam) : undefined,
         perQuestion: toJson(session.perQuestion),
+        sessionMeta: toJson(normalizeSessionMeta(session)),
         examSessionWrongQids: session.examSessionWrongQids ?? [],
         savedAt: new Date(session.savedAt),
       },

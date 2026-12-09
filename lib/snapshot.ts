@@ -2,50 +2,14 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import {
   DEFAULT_USER_STATE,
-  emptyPerQuestionProgress,
   type LocalSnapshotInput,
   type UserStateInput,
   type PerQuestionProgress,
+  normalizePerQuestionProgress, normalizeSessionMeta, parseNumberArrayRecord,
 } from "@/lib/local-data";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
-function toPerQuestionProgress(value: Prisma.JsonValue | null | undefined): PerQuestionProgress {
-  if (!isRecord(value)) {
-    return emptyPerQuestionProgress();
-  }
-
-  return {
-    inputsByQid: isRecord(value.inputsByQid)
-      ? Object.fromEntries(
-          Object.entries(value.inputsByQid).map(([k, v]) => [k, Array.isArray(v) ? v.map((item) => String(item)) : []]),
-        )
-      : {},
-    isCheckedByQid: isRecord(value.isCheckedByQid)
-      ? Object.fromEntries(Object.entries(value.isCheckedByQid).map(([k, v]) => [k, Boolean(v)]))
-      : {},
-    isCorrectByQid: isRecord(value.isCorrectByQid)
-      ? Object.fromEntries(Object.entries(value.isCorrectByQid).map(([k, v]) => [k, Boolean(v)]))
-      : {},
-    selectedChoiceByQid: isRecord(value.selectedChoiceByQid)
-      ? Object.fromEntries(
-          Object.entries(value.selectedChoiceByQid).map(([k, v]) => [k, typeof v === "number" ? v : null]),
-        )
-      : {},
-    choiceCheckedByQid: isRecord(value.choiceCheckedByQid)
-      ? Object.fromEntries(Object.entries(value.choiceCheckedByQid).map(([k, v]) => [k, Boolean(v)]))
-      : {},
-    eliminatedChoiceNosByQid: isRecord(value.eliminatedChoiceNosByQid)
-      ? Object.fromEntries(
-          Object.entries(value.eliminatedChoiceNosByQid).map(([k, v]) => [
-            k,
-            Array.isArray(v) ? v.map((item) => Number(item)).filter((item) => Number.isFinite(item)) : [],
-          ]),
-        )
-      : {},
-  };
+function toPerQuestionProgress(value:Prisma.JsonValue|null|undefined):PerQuestionProgress {
+  return normalizePerQuestionProgress(value);
 }
 
 export async function buildSnapshotForUser(userId: string): Promise<LocalSnapshotInput> {
@@ -80,9 +44,9 @@ export async function buildSnapshotForUser(userId: string): Promise<LocalSnapsho
 
   const userState: UserStateInput = {
     ...DEFAULT_USER_STATE,
-    starredIdsByExam: { itpe: [], bigdata: [], bigdata_practical: [], gov: [], network: [] },
-    wrongIdsByExam: { itpe: [], bigdata: [], bigdata_practical: [], gov: [], network: [] },
-    questionStatsByExam: { itpe: {}, bigdata: {}, bigdata_practical: {}, gov: {}, network: {} },
+    starredIdsByExam: { itpe: [], bigdata: [], bigdata_practical: [], gov: [], network: [], network_practical: [], linux_master2_stage2: [] },
+    wrongIdsByExam: { itpe: [], bigdata: [], bigdata_practical: [], gov: [], network: [], network_practical: [], linux_master2_stage2: [] },
+    questionStatsByExam: { itpe: {}, bigdata: {}, bigdata_practical: {}, gov: {}, network: {}, network_practical: {}, linux_master2_stage2: {} },
     examResults: [],
   };
 
@@ -129,6 +93,7 @@ export async function buildSnapshotForUser(userId: string): Promise<LocalSnapsho
           }
         | undefined,
       perQuestionSnapshot: toPerQuestionProgress(attempt.perQuestionSnapshot),
+      choiceOrderByQid: parseNumberArrayRecord(attempt.choiceOrderByQid),
     })),
   }));
 
@@ -138,6 +103,7 @@ export async function buildSnapshotForUser(userId: string): Promise<LocalSnapsho
     userState,
     inProgress: latestSession
       ? {
+          ...normalizeSessionMeta(latestSession.sessionMeta),
           examId: latestSession.examId,
           mode: latestSession.mode,
           deckIds: latestSession.deckIds,
@@ -145,7 +111,7 @@ export async function buildSnapshotForUser(userId: string): Promise<LocalSnapsho
           activeExam:
             latestSession.activeExam && typeof latestSession.activeExam === "object" && !Array.isArray(latestSession.activeExam)
               ? {
-                  examId: String((latestSession.activeExam as Record<string, unknown>).examId ?? "itpe") as "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network",
+                  examId: String((latestSession.activeExam as Record<string, unknown>).examId ?? "itpe") as "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network" | "network_practical" | "linux_master2_stage2",
                   year: Number((latestSession.activeExam as Record<string, unknown>).year ?? 0),
                   round: Number((latestSession.activeExam as Record<string, unknown>).round ?? 0),
                 }

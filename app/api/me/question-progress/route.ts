@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { fail } from "@/lib/http";
 
-const examIdSchema = z.enum(["itpe", "bigdata", "bigdata_practical", "gov", "network"]);
+const examIdSchema = z.enum(["itpe", "bigdata", "bigdata_practical", "gov", "network", "network_practical", "linux_master2_stage2"]);
 
 const statSchema = z.object({
   solvedCount: z.number().int().nonnegative(),
@@ -34,14 +34,14 @@ export async function GET(request: Request) {
       prisma.wrongQuestion.findMany({
         where: {
           userId: user.id,
-          ...(examId ? { examId: examId as "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network" } : {}),
+          ...(examId ? { examId: examId as "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network" | "network_practical" | "linux_master2_stage2" } : {}),
         },
         orderBy: { createdAt: "asc" },
       }),
       prisma.questionStat.findMany({
         where: {
           userId: user.id,
-          ...(examId ? { examId: examId as "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network" } : {}),
+          ...(examId ? { examId: examId as "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network" | "network_practical" | "linux_master2_stage2" } : {}),
         },
         orderBy: [{ examId: "asc" }, { questionId: "asc" }],
       }),
@@ -64,6 +64,12 @@ export async function GET(request: Request) {
           .map((item) => item.questionId),
         network: wrongRows
           .filter((item) => item.examId === "network")
+          .map((item) => item.questionId),
+        network_practical: wrongRows
+          .filter((item) => item.examId === "network_practical")
+          .map((item) => item.questionId),
+        linux_master2_stage2: wrongRows
+          .filter((item) => item.examId === "linux_master2_stage2")
           .map((item) => item.questionId),
       },
       statsGrouped: {
@@ -142,6 +148,42 @@ export async function GET(request: Request) {
         network: Object.fromEntries(
           statRows
             .filter((item) => item.examId === "network")
+            .map((item) => [
+              item.questionId,
+              {
+                solvedCount: item.solvedCount,
+                wrongCount: item.wrongCount,
+                correctStreak: item.correctStreak,
+                lastSolvedAt: item.lastSolvedAt?.getTime() ?? 0,
+                nextReviewAt: item.nextReviewAt?.getTime(),
+                year: item.year,
+                round: item.round,
+                type: item.type,
+                subjectType: item.subjectType ?? undefined,
+              },
+            ]),
+        ),
+        network_practical: Object.fromEntries(
+          statRows
+            .filter((item) => item.examId === "network_practical")
+            .map((item) => [
+              item.questionId,
+              {
+                solvedCount: item.solvedCount,
+                wrongCount: item.wrongCount,
+                correctStreak: item.correctStreak,
+                lastSolvedAt: item.lastSolvedAt?.getTime() ?? 0,
+                nextReviewAt: item.nextReviewAt?.getTime(),
+                year: item.year,
+                round: item.round,
+                type: item.type,
+                subjectType: item.subjectType ?? undefined,
+              },
+            ]),
+        ),
+        linux_master2_stage2: Object.fromEntries(
+          statRows
+            .filter((item) => item.examId === "linux_master2_stage2")
             .map((item) => [
               item.questionId,
               {

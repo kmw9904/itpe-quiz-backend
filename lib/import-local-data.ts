@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import {
   normalizeLocalSnapshot,
+  normalizeSessionMeta,
   toJson,
   toPrismaExamId,
 } from "@/lib/local-data";
@@ -13,7 +14,7 @@ export async function importLocalSnapshotSafe(
 ) {
   const snapshot = normalizeLocalSnapshot(localSnapshot);
 
-  const starredRows = (["itpe", "bigdata", "bigdata_practical", "gov", "network"] as const).flatMap((examId) =>
+  const starredRows = (["itpe", "bigdata", "bigdata_practical", "gov", "network", "network_practical", "linux_master2_stage2"] as const).flatMap((examId) =>
     snapshot.userState.starredIdsByExam[examId].map((questionId) => ({
       userId,
       examId: toPrismaExamId(examId),
@@ -28,7 +29,7 @@ export async function importLocalSnapshotSafe(
     });
   }
 
-  const wrongRows = (["itpe", "bigdata", "bigdata_practical", "gov", "network"] as const).flatMap((examId) =>
+  const wrongRows = (["itpe", "bigdata", "bigdata_practical", "gov", "network", "network_practical", "linux_master2_stage2"] as const).flatMap((examId) =>
     snapshot.userState.wrongIdsByExam[examId].map((questionId) => ({
       userId,
       examId: toPrismaExamId(examId),
@@ -47,7 +48,7 @@ export async function importLocalSnapshotSafe(
   // upserts. The old implementation exceeded Vercel's 60s execution limit
   // for users who had worked through the ~950 network questions.
   // Never replace a newer cloud answer with an older device answer.
-  for (const examId of ["itpe", "bigdata", "bigdata_practical", "gov", "network"] as const) {
+  for (const examId of ["itpe", "bigdata", "bigdata_practical", "gov", "network", "network_practical", "linux_master2_stage2"] as const) {
     const entries=Object.entries(snapshot.userState.questionStatsByExam[examId]);
     for (let start=0;start<entries.length;start+=150) {
       const chunk=entries.slice(start,start+150);
@@ -126,6 +127,7 @@ export async function importLocalSnapshotSafe(
           perQuestionSnapshot: attempt.perQuestionSnapshot
             ? toJson(attempt.perQuestionSnapshot)
             : undefined,
+          choiceOrderByQid: attempt.choiceOrderByQid ? toJson(attempt.choiceOrderByQid) : undefined,
         },
         update: {
           score: attempt.score,
@@ -139,6 +141,7 @@ export async function importLocalSnapshotSafe(
           perQuestionSnapshot: attempt.perQuestionSnapshot
             ? toJson(attempt.perQuestionSnapshot)
             : undefined,
+          choiceOrderByQid: attempt.choiceOrderByQid ? toJson(attempt.choiceOrderByQid) : undefined,
         },
       });
     }
@@ -163,6 +166,7 @@ export async function importLocalSnapshotSafe(
           ? toJson(snapshot.inProgress.activeExam)
           : undefined,
         perQuestion: toJson(snapshot.inProgress.perQuestion),
+        sessionMeta: toJson(normalizeSessionMeta(snapshot.inProgress)),
         examSessionWrongQids: snapshot.inProgress.examSessionWrongQids ?? [],
         savedAt: new Date(snapshot.inProgress.savedAt),
       },
@@ -173,6 +177,7 @@ export async function importLocalSnapshotSafe(
           ? toJson(snapshot.inProgress.activeExam)
           : undefined,
         perQuestion: toJson(snapshot.inProgress.perQuestion),
+        sessionMeta: toJson(normalizeSessionMeta(snapshot.inProgress)),
         examSessionWrongQids: snapshot.inProgress.examSessionWrongQids ?? [],
         savedAt: new Date(snapshot.inProgress.savedAt),
       },

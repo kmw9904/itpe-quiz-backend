@@ -9,9 +9,32 @@ function records(value:unknown, max:number):Item[] {
     .filter((v):v is Item=>Boolean(v)&&typeof v==="object"&&!Array.isArray(v))
     .slice(-max);
 }
+const EXAM_IDS=["itpe","bigdata","bigdata_practical","gov","network","network_practical","linux_master2_stage2"];
+function progressRecords(value:unknown):Record<string,Item>{
+  const result:Record<string,Item>={};
+  if(!value||typeof value!=="object"||Array.isArray(value))return result;
+  for(const examId of EXAM_IDS){
+    const record=(value as Item)[examId];
+    if(!record||typeof record!=="object"||Array.isArray(record))continue;
+    const r=record as Item;
+    if(r.examId!==examId||typeof r.savedAt!=="number"||!Number.isFinite(r.savedAt))continue;
+    if(r.deleted===true)result[examId]={examId,savedAt:r.savedAt,deleted:true};
+    else if(Array.isArray(r.deckIds)&&r.deckIds.every(x=>typeof x==="string")&&typeof r.mode==="string"&&typeof r.index==="number"&&r.perQuestion&&typeof r.perQuestion==="object")result[examId]=r;
+  }
+  return result;
+}
+function mergeProgress(a:Record<string,Item>,b:Record<string,Item>){
+  const out={...a};
+  for(const [id,r] of Object.entries(b)){
+    const current=out[id];
+    if(!current||Number(r.savedAt)>Number(current.savedAt)||(r.savedAt===current.savedAt&&r.deleted===true))out[id]=r;
+  }
+  return out;
+}
 function normalize(value:unknown) {
   const obj=value&&typeof value==="object"&&!Array.isArray(value)?value as Item:{};
   return {
+    progressByExam:progressRecords(obj.progressByExam),
     events:records(obj.events,10000).filter(e=>typeof e.id==="string"&&typeof e.at==="number"),
     unsure:records(obj.unsure,2000).filter(e=>typeof e.questionId==="string"),
     wrongReasons:records(obj.wrongReasons,2000).filter(e=>typeof e.questionId==="string"),
@@ -35,6 +58,7 @@ function merge(a:unknown,b:unknown) {
   const keyId=(x:Item)=>typeof x.id==="string"?x.id:"";
   const perQuestion=(x:Item)=>String(x.examId??"")+":"+String(x.questionId??"");
   return {
+    progressByExam:mergeProgress(left.progressByExam,right.progressByExam),
     events:union(left.events,right.events,keyId,time("at"),10000),
     unsure:union(left.unsure,right.unsure,perQuestion,time("addedAt"),2000),
     wrongReasons:union(left.wrongReasons,right.wrongReasons,perQuestion,time("updatedAt"),2000),

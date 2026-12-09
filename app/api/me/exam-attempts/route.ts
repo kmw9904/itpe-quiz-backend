@@ -5,11 +5,11 @@ import { fail } from "@/lib/http";
 import { toJson } from "@/lib/local-data";
 
 const attemptSchema = z.object({
-  examId: z.enum(["itpe", "bigdata", "bigdata_practical", "gov", "network"]),
+  examId: z.enum(["itpe", "bigdata", "bigdata_practical", "gov", "network", "network_practical", "linux_master2_stage2"]),
   year: z.number().int().positive(),
   round: z.number().int().positive(),
   attempt: z.object({
-    score: z.number().int(),
+    score: z.number().finite().nonnegative(),
     total: z.number().int().positive(),
     passed: z.boolean(),
     wrongQids: z.array(z.string()),
@@ -23,6 +23,7 @@ const attemptSchema = z.object({
       })
       .optional(),
     perQuestionSnapshot: z.unknown().optional(),
+    choiceOrderByQid: z.record(z.array(z.number().int())).optional(),
   }),
 });
 
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
     const rows = await prisma.examResult.findMany({
       where: {
         userId: user.id,
-        ...(examId ? { examId: examId as "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network" } : {}),
+        ...(examId ? { examId: examId as "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network" | "network_practical" | "linux_master2_stage2" } : {}),
       },
       include: {
         attempts: {
@@ -111,6 +112,7 @@ export async function POST(request: Request) {
           createdAt: new Date(body.attempt.createdAt ?? Date.now()),
           subjectScores: body.attempt.subjectScores ? toJson(body.attempt.subjectScores) : undefined,
           perQuestionSnapshot: body.attempt.perQuestionSnapshot ? toJson(body.attempt.perQuestionSnapshot) : undefined,
+          choiceOrderByQid: body.attempt.choiceOrderByQid ? toJson(body.attempt.choiceOrderByQid) : undefined,
         },
       });
 

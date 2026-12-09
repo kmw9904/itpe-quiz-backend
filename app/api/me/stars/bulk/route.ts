@@ -9,13 +9,15 @@ const groupedSchema = z.object({
   bigdata_practical: z.array(z.string()).default([]),
   gov: z.array(z.string()).default([]),
   network: z.array(z.string()).default([]),
+  network_practical: z.array(z.string()).default([]),
+  linux_master2_stage2: z.array(z.string()).default([]),
 });
 
 const bulkSchema = z.object({
   grouped: groupedSchema,
 });
 
-const EXAMS = ["itpe", "bigdata", "bigdata_practical", "gov", "network"] as const;
+const EXAMS = ["itpe", "bigdata", "bigdata_practical", "gov", "network", "network_practical", "linux_master2_stage2"] as const;
 
 function uniqueStrings(values: string[]) {
   return [
@@ -42,6 +44,8 @@ export async function POST(request: Request) {
       bigdata_practical: uniqueStrings(body.grouped.bigdata_practical),
       gov: uniqueStrings(body.grouped.gov),
       network: uniqueStrings(body.grouped.network),
+      network_practical: uniqueStrings(body.grouped.network_practical),
+      linux_master2_stage2: uniqueStrings(body.grouped.linux_master2_stage2),
     };
 
     await prisma.starredQuestion.deleteMany({
@@ -76,6 +80,8 @@ export async function POST(request: Request) {
         bigdata_practical: grouped.bigdata_practical.length,
         gov: grouped.gov.length,
         network: grouped.network.length,
+        network_practical: grouped.network_practical.length,
+        linux_master2_stage2: grouped.linux_master2_stage2.length,
         total: rows.length,
       },
     });

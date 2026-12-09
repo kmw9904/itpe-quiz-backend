@@ -14,6 +14,8 @@ enum ExamId {
   bigdata_practical
   gov
   network
+  network_practical
+  linux_master2_stage2
 }
 
 model User {
@@ -126,13 +128,14 @@ model ExamAttempt {
   examResultId        String
   examResult          ExamResult @relation(fields: [examResultId], references: [id], onDelete: Cascade)
   attemptNo           Int
-  score               Int
+  score               Float
   total               Int
   passed              Boolean
   wrongQids           String[]
   createdAt           DateTime
   subjectScores       Json?
   perQuestionSnapshot Json?
+  choiceOrderByQid    Json?
 
   @@unique([examResultId, attemptNo])
 }
@@ -147,6 +150,7 @@ model InProgressSession {
   index                Int
   activeExam           Json?
   perQuestion          Json?
+  sessionMeta          Json?
   examSessionWrongQids String[]
   savedAt              DateTime @default(now())
 

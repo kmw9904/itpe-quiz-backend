@@ -6,7 +6,7 @@ import { toJson } from "@/lib/local-data";
 
 const attemptSchema = z.object({
   attemptNo: z.number().int().positive(),
-  score: z.number().int(),
+  score: z.number().finite().nonnegative(),
   total: z.number().int().positive(),
   passed: z.boolean(),
   wrongQids: z.array(z.string()),
@@ -20,10 +20,11 @@ const attemptSchema = z.object({
     })
     .optional(),
   perQuestionSnapshot: z.unknown().optional(),
+    choiceOrderByQid: z.record(z.array(z.number().int())).optional(),
 });
 
 const examResultSchema = z.object({
-  examId: z.enum(["itpe", "bigdata", "bigdata_practical", "gov", "network"]),
+  examId: z.enum(["itpe", "bigdata", "bigdata_practical", "gov", "network", "network_practical", "linux_master2_stage2"]),
   year: z.number().int().positive(),
   round: z.number().int().positive(),
   updatedAt: z.number().int().positive(),
@@ -96,6 +97,7 @@ export async function POST(request: Request) {
         perQuestionSnapshot: attempt.perQuestionSnapshot
           ? toJson(attempt.perQuestionSnapshot)
           : undefined,
+        choiceOrderByQid: attempt.choiceOrderByQid ? toJson(attempt.choiceOrderByQid) : undefined,
       }));
 
       for (const chunk of chunkArray(attemptRows, 200)) {

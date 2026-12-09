@@ -1,6 +1,6 @@
 import type { ExamId as PrismaExamId, Prisma } from "@prisma/client";
 
-export type ExamId = "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network";
+export type ExamId = "itpe" | "bigdata" | "bigdata_practical" | "gov" | "network" | "network_practical" | "linux_master2_stage2";
 
 export type SubjectScores = {
   subject1: number;
@@ -16,6 +16,7 @@ export type PerQuestionProgress = {
   selectedChoiceByQid: Record<string, number | null>;
   choiceCheckedByQid: Record<string, boolean>;
   eliminatedChoiceNosByQid: Record<string, number[]>;
+  unsureByQid?: Record<string,boolean>;
 };
 
 export type QuestionStatInput = {
@@ -39,6 +40,7 @@ export type ExamAttemptInput = {
   createdAt: number;
   subjectScores?: SubjectScores;
   perQuestionSnapshot?: PerQuestionProgress;
+  choiceOrderByQid?: Record<string,number[]>;
 };
 
 export type ExamResultInput = {
@@ -56,7 +58,15 @@ export type UserStateInput = {
   questionStatsByExam: Record<ExamId, Record<string, QuestionStatInput>>;
 };
 
-export type InProgressInput = {
+export type SessionMeta = {
+  choiceOrderByQid?: Record<string,number[]>;
+  previousAnswersByQid?: Record<string,{choice:number|null;inputs:string[];displayNo?:number}>;
+  examStartedAt?: number; examMinutes?: number;
+  studySessionId?: string; studySource?: "past"|"practice";
+  studyFirstAnswers?: Record<string,boolean>; studyPreviewedIds?:string[];
+  activeTopicPractice?: Record<string,unknown>; topicFirstAnswers?:Record<string,boolean>;
+};
+export type InProgressInput = SessionMeta & {
   examId: ExamId;
   mode: string;
   deckIds: string[];
@@ -77,10 +87,10 @@ export type LocalSnapshotInput = {
 };
 
 export const DEFAULT_USER_STATE: UserStateInput = {
-  starredIdsByExam: { itpe: [], bigdata: [], bigdata_practical: [], gov: [], network: [] },
-  wrongIdsByExam: { itpe: [], bigdata: [], bigdata_practical: [], gov: [], network: [] },
+  starredIdsByExam: { itpe: [], bigdata: [], bigdata_practical: [], gov: [], network: [], network_practical: [], linux_master2_stage2: [] },
+  wrongIdsByExam: { itpe: [], bigdata: [], bigdata_practical: [], gov: [], network: [], network_practical: [], linux_master2_stage2: [] },
   examResults: [],
-  questionStatsByExam: { itpe: {}, bigdata: {}, bigdata_practical: {}, gov: {}, network: {} },
+  questionStatsByExam: { itpe: {}, bigdata: {}, bigdata_practical: {}, gov: {}, network: {}, network_practical: {}, linux_master2_stage2: {} },
 };
 
 export function emptyPerQuestionProgress(): PerQuestionProgress {
@@ -95,7 +105,7 @@ export function emptyPerQuestionProgress(): PerQuestionProgress {
 }
 
 function parseExamId(value: unknown): ExamId {
-  return value === "bigdata" ? "bigdata" : value === "bigdata_practical" ? "bigdata_practical" : value === "gov" ? "gov" : value === "network" ? "network" : "itpe";
+  return (["itpe","bigdata","bigdata_practical","gov","network","network_practical","linux_master2_stage2"] as const).includes(value as ExamId)?value as ExamId:"itpe";
 }
 
 export function toPrismaExamId(value: ExamId): PrismaExamId {
@@ -126,7 +136,7 @@ function parseNullableNumberRecord(value: unknown): Record<string, number | null
   );
 }
 
-function parseNumberArrayRecord(value: unknown): Record<string, number[]> {
+export function parseNumberArrayRecord(value: unknown): Record<string, number[]> {
   if (!value || typeof value !== "object") return {};
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>).map(([key, item]) => [
@@ -149,6 +159,7 @@ export function normalizePerQuestionProgress(value: unknown): PerQuestionProgres
     selectedChoiceByQid: parseNullableNumberRecord(raw.selectedChoiceByQid),
     choiceCheckedByQid: parseBooleanRecord(raw.choiceCheckedByQid),
     eliminatedChoiceNosByQid: parseNumberArrayRecord(raw.eliminatedChoiceNosByQid),
+    unsureByQid: parseBooleanRecord(raw.unsureByQid),
   };
 }
 
@@ -222,6 +233,8 @@ export function normalizeUserState(input: unknown): UserStateInput {
     network: Array.isArray((parsed as any).starredIdsByExam?.network)
       ? (parsed as any).starredIdsByExam.network.map((item: unknown) => String(item))
       : [],
+    network_practical: Array.isArray((parsed as any).starredIdsByExam?.network_practical) ? (parsed as any).starredIdsByExam.network_practical.map((item:unknown)=>String(item)) : [],
+    linux_master2_stage2: Array.isArray((parsed as any).starredIdsByExam?.linux_master2_stage2) ? (parsed as any).starredIdsByExam.linux_master2_stage2.map((item:unknown)=>String(item)) : [],
   } satisfies Record<ExamId, string[]>;
 
   const wrongIdsByExam = {
@@ -242,6 +255,8 @@ export function normalizeUserState(input: unknown): UserStateInput {
     network: Array.isArray((parsed as any).wrongIdsByExam?.network)
       ? (parsed as any).wrongIdsByExam.network.map((item: unknown) => String(item))
       : [],
+    network_practical: Array.isArray((parsed as any).wrongIdsByExam?.network_practical) ? (parsed as any).wrongIdsByExam.network_practical.map((item:unknown)=>String(item)) : [],
+    linux_master2_stage2: Array.isArray((parsed as any).wrongIdsByExam?.linux_master2_stage2) ? (parsed as any).wrongIdsByExam.linux_master2_stage2.map((item:unknown)=>String(item)) : [],
   } satisfies Record<ExamId, string[]>;
 
   const examResults: ExamResultInput[] = Array.isArray((parsed as any).examResults)
@@ -261,6 +276,7 @@ export function normalizeUserState(input: unknown): UserStateInput {
             createdAt: Number(attempt?.createdAt ?? updatedAt),
             subjectScores: normalizeSubjectScores(attempt?.subjectScores),
             perQuestionSnapshot: attempt?.perQuestionSnapshot ? normalizePerQuestionProgress(attempt.perQuestionSnapshot) : undefined,
+            choiceOrderByQid: parseNumberArrayRecord(attempt?.choiceOrderByQid),
           }));
 
           return {
@@ -287,6 +303,7 @@ export function normalizeUserState(input: unknown): UserStateInput {
               createdAt: updatedAt,
               subjectScores: normalizeSubjectScores(result?.subjectScores),
               perQuestionSnapshot: result?.perQuestionSnapshot ? normalizePerQuestionProgress(result.perQuestionSnapshot) : undefined,
+              choiceOrderByQid: parseNumberArrayRecord(result?.choiceOrderByQid),
             },
           ],
         };
@@ -303,15 +320,40 @@ export function normalizeUserState(input: unknown): UserStateInput {
       bigdata_practical: normalizeQuestionStatsRecord((parsed as any).questionStatsByExam?.bigdata_practical),
       gov: normalizeQuestionStatsRecord((parsed as any).questionStatsByExam?.gov),
       network: normalizeQuestionStatsRecord((parsed as any).questionStatsByExam?.network),
+      network_practical: normalizeQuestionStatsRecord((parsed as any).questionStatsByExam?.network_practical),
+      linux_master2_stage2: normalizeQuestionStatsRecord((parsed as any).questionStatsByExam?.linux_master2_stage2),
     },
   };
 }
 
+export function normalizeSessionMeta(input:unknown):SessionMeta {
+  const raw=input&&typeof input==="object"&&!Array.isArray(input)?input as Record<string,unknown>:{};
+  const previousAnswersByQid:NonNullable<SessionMeta["previousAnswersByQid"]>={};
+  if(raw.previousAnswersByQid&&typeof raw.previousAnswersByQid==="object"){
+    for(const [id,value] of Object.entries(raw.previousAnswersByQid)){
+      if(!value||typeof value!=="object")continue;
+      const item=value as Record<string,unknown>;
+      if(!Array.isArray(item.inputs))continue;
+      previousAnswersByQid[id]={choice:typeof item.choice==="number"?item.choice:null,inputs:item.inputs.map(v=>String(v??"")),
+        ...(typeof item.displayNo==="number"?{displayNo:item.displayNo}:{})};
+    }
+  }
+  return {choiceOrderByQid:parseNumberArrayRecord(raw.choiceOrderByQid),previousAnswersByQid,
+    ...(typeof raw.examStartedAt==="number"?{examStartedAt:raw.examStartedAt}:{}),
+    ...(typeof raw.examMinutes==="number"?{examMinutes:raw.examMinutes}:{}),
+    ...(typeof raw.studySessionId==="string"?{studySessionId:raw.studySessionId}:{}),
+    ...(raw.studySource==="past"||raw.studySource==="practice"?{studySource:raw.studySource}:{}),
+    studyFirstAnswers:parseBooleanRecord(raw.studyFirstAnswers),
+    studyPreviewedIds:Array.isArray(raw.studyPreviewedIds)?raw.studyPreviewedIds.filter((id):id is string=>typeof id==="string"):[],
+    ...(raw.activeTopicPractice&&typeof raw.activeTopicPractice==="object"&&!Array.isArray(raw.activeTopicPractice)?{activeTopicPractice:raw.activeTopicPractice as Record<string,unknown>}:{}),
+    topicFirstAnswers:parseBooleanRecord(raw.topicFirstAnswers)};
+}
 export function normalizeInProgress(input: unknown): InProgressInput | null {
   if (!input || typeof input !== "object") return null;
   const parsed = input as Record<string, unknown>;
 
   return {
+    ...normalizeSessionMeta(parsed),
     examId: parseExamId(parsed.examId),
     mode: String(parsed.mode ?? "all"),
     deckIds: Array.isArray(parsed.deckIds) ? parsed.deckIds.map((item) => String(item)) : [],
