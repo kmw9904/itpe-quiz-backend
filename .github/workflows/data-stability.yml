@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [fix/data-stability, fix/final-hardening, main]
+    branches: [fix/data-stability, fix/final-hardening, fix/ux-functional-qa, main]
 permissions:
   contents: read
 jobs:

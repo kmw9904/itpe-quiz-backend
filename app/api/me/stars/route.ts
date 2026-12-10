@@ -1,4 +1,5 @@
 import { z } from "zod";
+import {mergeStarMembership} from "@/lib/star-membership";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { fail } from "@/lib/http";
@@ -50,21 +51,7 @@ export async function POST(request: Request) {
     const { user } = await requireUser(request);
     const body = writeSchema.parse(await request.json());
 
-    await prisma.starredQuestion.upsert({
-      where: {
-        userId_examId_questionId: {
-          userId: user.id,
-          examId: body.examId,
-          questionId: body.questionId,
-        },
-      },
-      create: {
-        userId: user.id,
-        examId: body.examId,
-        questionId: body.questionId,
-      },
-      update: {},
-    });
+    await mergeStarMembership(user.id,{}, {}, {...body,starred:true});
 
     return Response.json({
       ok: true,
@@ -91,13 +78,7 @@ export async function DELETE(request: Request) {
     const { user } = await requireUser(request);
     const body = writeSchema.parse(await request.json());
 
-    await prisma.starredQuestion.deleteMany({
-      where: {
-        userId: user.id,
-        examId: body.examId,
-        questionId: body.questionId,
-      },
-    });
+    await mergeStarMembership(user.id,{}, {}, {...body,starred:false});
 
     return Response.json({
       ok: true,

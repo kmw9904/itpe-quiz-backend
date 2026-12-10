@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import {mergeStarMembership} from "@/lib/star-membership";
 import { mergeExamAttempts } from "@/lib/merge-exam-attempts";
 import { saveProgressSafely } from "@/lib/safe-progress";
 import {
@@ -32,20 +33,7 @@ export async function importLocalSnapshotSafe(
     });
   }
 
-  const starredRows = (["itpe", "bigdata", "bigdata_practical", "gov", "network", "network_practical", "linux_master2_stage2"] as const).flatMap((examId) =>
-    snapshot.userState.starredIdsByExam[examId].map((questionId) => ({
-      userId,
-      examId: toPrismaExamId(examId),
-      questionId,
-    })),
-  );
-
-  if (starredRows.length > 0) {
-    await prisma.starredQuestion.createMany({
-      data: starredRows,
-      skipDuplicates: true,
-    });
-  }
+  await mergeStarMembership(userId,snapshot.userState.starredIdsByExam,snapshot.userState.starStateByKey);
 
   const wrongRows = (["itpe", "bigdata", "bigdata_practical", "gov", "network", "network_practical", "linux_master2_stage2"] as const).flatMap((examId) =>
     snapshot.userState.wrongIdsByExam[examId].map((questionId) => ({

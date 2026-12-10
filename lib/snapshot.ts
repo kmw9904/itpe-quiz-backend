@@ -5,7 +5,7 @@ import {
   type LocalSnapshotInput,
   type UserStateInput,
   type PerQuestionProgress,
-  normalizePerQuestionProgress, normalizeSessionMeta, parseNumberArrayRecord, normalizeReviewState, type ExamId,
+  normalizePerQuestionProgress, normalizeSessionMeta, parseNumberArrayRecord, normalizeReviewState, normalizeStarState, type ExamId,
 } from "@/lib/local-data";
 
 function toPerQuestionProgress(value:Prisma.JsonValue|null|undefined):PerQuestionProgress {
@@ -41,7 +41,7 @@ export async function buildSnapshotForUser(userId: string): Promise<LocalSnapsho
       orderBy: { savedAt: "desc" },
       take: 1,
     }),
-    prisma.user.findUnique({where:{id:userId},select:{reviewState:true}}),
+    prisma.user.findUnique({where:{id:userId},select:{reviewState:true,starState:true}}),
   ]);
 
   const userState: UserStateInput = {
@@ -56,6 +56,13 @@ export async function buildSnapshotForUser(userId: string): Promise<LocalSnapsho
     userState.starredIdsByExam[item.examId].push(item.questionId);
   }
 
+  userState.starStateByKey=normalizeStarState(account?.starState);
+  const starSets=new Map(Object.entries(userState.starredIdsByExam).map(([id,ids])=>[id,new Set(ids)]));
+  for(const [key,e] of Object.entries(userState.starStateByKey)){
+   const colon=key.indexOf(":"),ids=starSets.get(key.slice(0,colon));if(!ids)continue;
+   if(e.starred)ids.add(key.slice(colon+1));else ids.delete(key.slice(colon+1));
+  }
+  for(const [id,ids] of starSets)userState.starredIdsByExam[id as ExamId]=[...ids];
   for (const item of wrongQuestions) {
     userState.wrongIdsByExam[item.examId].push(item.questionId);
   }

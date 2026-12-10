@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { prisma } from "@/lib/db";
+import {mergeStarMembership} from "@/lib/star-membership";
 import { requireUser } from "@/lib/auth";
 import { fail } from "@/lib/http";
 
@@ -48,32 +48,11 @@ export async function POST(request: Request) {
       linux_master2_stage2: uniqueStrings(body.grouped.linux_master2_stage2),
     };
 
-    await prisma.starredQuestion.deleteMany({
-      where: {
-        userId: user.id,
-      },
-    });
-
-    const rows = EXAMS.flatMap((examId) =>
-      grouped[examId].map((questionId) => ({
-        userId: user.id,
-        examId,
-        questionId,
-      })),
-    );
-
-    for (const chunk of chunkArray(rows, 500)) {
-      if (chunk.length === 0) continue;
-
-      await prisma.starredQuestion.createMany({
-        data: chunk,
-        skipDuplicates: true,
-      });
-    }
-
+    await mergeStarMembership(user.id,grouped);
+    const rows=EXAMS.flatMap(examId=>grouped[examId]);
     return Response.json({
       ok: true,
-      message: "별표 전체가 계정 DB에 저장되었습니다.",
+      message: "별표 목록을 기존 계정 기록과 병합했습니다.",
       counts: {
         itpe: grouped.itpe.length,
         bigdata: grouped.bigdata.length,

@@ -81,7 +81,21 @@ export function normalizeReviewState(value:unknown):ReviewStateByKey{
   }
   return result;
 }
+export type StarStateByKey=Record<string,{starred:boolean;at:number}>;
+export function normalizeStarState(value:unknown):StarStateByKey{
+ const result:StarStateByKey={};
+ if(!value||typeof value!=="object"||Array.isArray(value))return result;
+ const exams=new Set(["itpe","bigdata","bigdata_practical","gov","network","network_practical","linux_master2_stage2"]);
+ for(const [key,raw] of Object.entries(value)){
+  const colon=key.indexOf(":");
+  if(colon<1||colon===key.length-1||!exams.has(key.slice(0,colon))||!raw||typeof raw!=="object")continue;
+  const e=raw as {starred?:unknown;at?:unknown};
+  if(typeof e.starred==="boolean"&&typeof e.at==="number"&&Number.isFinite(e.at)&&e.at>=0)result[key]={starred:e.starred,at:e.at};
+ }
+ return result;
+}
 export type UserStateInput = {
+  starStateByKey?:StarStateByKey;
   reviewStateByKey?: ReviewStateByKey;
   starredIdsByExam: Record<ExamId, string[]>;
   wrongIdsByExam: Record<ExamId, string[]>;
@@ -346,6 +360,7 @@ export function normalizeUserState(input: unknown): UserStateInput {
 
   return {
     reviewStateByKey:normalizeReviewState(parsed.reviewStateByKey),
+    starStateByKey:normalizeStarState(parsed.starStateByKey),
     starredIdsByExam,
     wrongIdsByExam,
     examResults,

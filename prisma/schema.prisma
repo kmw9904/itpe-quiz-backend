@@ -27,6 +27,7 @@ model User {
   updatedAt          DateTime            @updatedAt
   learningData       Json?
   reviewState        Json?
+  starState          Json?
   certificationData  Json?
   refreshTokens      RefreshToken[]
   migrationLogs      MigrationLog[]
