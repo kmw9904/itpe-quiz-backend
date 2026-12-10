@@ -7,6 +7,7 @@ import { importLocalSnapshotSafe } from "@/lib/import-local-data";
 
 const importSchema = z.object({
   localSnapshot: z.unknown(),
+  returnSnapshot:z.boolean().optional().default(true),
 });
 
 export async function POST(request: Request) {
@@ -14,7 +15,11 @@ export async function POST(request: Request) {
     const { user } = await requireUser(request);
     const body = importSchema.parse(await request.json());
 
-    await importLocalSnapshotSafe(user.id, body.localSnapshot);
+    const started=Date.now();
+    const imported=await importLocalSnapshotSafe(user.id, body.localSnapshot);
+    const elapsed=Date.now()-started;
+    console.info("[snapshot-import]",JSON.stringify({elapsedMs:elapsed,stats:Object.values(imported.userState.questionStatsByExam).reduce((n,items)=>n+Object.keys(items).length,0),attempts:imported.userState.examResults.reduce((n,r)=>n+r.attempts.length,0),returnSnapshot:body.returnSnapshot}));
+    if(!body.returnSnapshot)return Response.json({ok:true,message:"변경된 학습 기록을 저장했습니다."});
     const snapshot = await buildSnapshotForUser(user.id);
 
     return Response.json({

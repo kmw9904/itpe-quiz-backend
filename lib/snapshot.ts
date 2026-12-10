@@ -61,12 +61,13 @@ export async function buildSnapshotForUser(userId: string): Promise<LocalSnapsho
   }
 
   userState.reviewStateByKey=normalizeReviewState(account?.reviewState);
+  const wrongSets=new Map(Object.entries(userState.wrongIdsByExam).map(([id,ids])=>[id,new Set(ids)]));
   for(const [key,entry] of Object.entries(userState.reviewStateByKey)){
     const colon=key.indexOf(":"),examId=key.slice(0,colon) as ExamId,qid=key.slice(colon+1);
-    const ids=new Set(userState.wrongIdsByExam[examId]);
+    const ids=wrongSets.get(examId)!;
     if(entry.wrong)ids.add(qid);else ids.delete(qid);
-    userState.wrongIdsByExam[examId]=[...ids];
   }
+  for(const [id,ids] of wrongSets)userState.wrongIdsByExam[id as ExamId]=[...ids];
   for (const item of questionStats) {
     userState.questionStatsByExam[item.examId][item.questionId] = {
       solvedCount: item.solvedCount,

@@ -48,5 +48,12 @@ const {buildSnapshotForUser}=load("lib/snapshot.ts");
   await clearProgressSafely(u.id,examId,"exam",now+20);
   assert.equal(await prisma.inProgressSession.count({where:{userId:u.id,examId}}),1);
   console.log("PASS: same ordinal concurrent attempts, retries, exact scores, migration, cross-exam and stale progress isolation");
+  const stats=Object.fromEntries(Array.from({length:2000},(_,i)=>["q"+i,{solvedCount:1,wrongCount:1,correctStreak:0,lastSolvedAt:now,year:2023,round:3,type:"multiple"}]));
+  const entries=Object.entries(stats),begin=Date.now();
+  for(let i=0;i<entries.length;i+=200)await importLocalSnapshotSafe(u.id,{userState:{questionStatsByExam:{[examId]:Object.fromEntries(entries.slice(i,i+200))}},inProgress:null});
+  const loaded=await buildSnapshotForUser(u.id);
+  assert.equal(Object.keys(loaded.userState.questionStatsByExam[examId]).length,2000);
+  assert.equal(loaded.userState.examResults.reduce((n,r)=>n+r.attempts.length,0),38);
+  console.log("PASS: 2000 stat records split into 10 bounded imports, all scores retained, isolated DB "+(Date.now()-begin)+"ms");
  }finally{await prisma.user.delete({where:{id:u.id}});}
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>prisma.$disconnect());
