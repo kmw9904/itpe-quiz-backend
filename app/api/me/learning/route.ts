@@ -59,7 +59,7 @@ function normalize(value:unknown) {
     unsure:records(obj.unsure,2000).filter(e=>typeof e.questionId==="string"&&Number(e.addedAt)> (removed[String(e.examId??"")+":"+e.questionId]??0)),
     wrongReasons:records(obj.wrongReasons,2000).filter(e=>typeof e.questionId==="string"),
     topicTrainings:records(obj.topicTrainings,200).filter(e=>typeof e.id==="string"),
-    studyRuns:records(obj.studyRuns,200).filter(e=>typeof e.id==="string"),
+    studyRuns:records(obj.studyRuns,Infinity).filter(e=>typeof e.id==="string"),
   };
 }
 function union(a:Item[],b:Item[],key:(x:Item)=>string,at:(x:Item)=>number,max:number) {
@@ -82,7 +82,7 @@ function mergeStudyRuns(a:Item[],b:Item[]){
     const report=prev.report??item.report;
     map.set(item.id,report?{...newer,report}:newer);
   }
-  return [...map.values()].sort((x,y)=>Number(x.completedAt??0)-Number(y.completedAt??0)).slice(-200);
+  return [...map.values()].sort((x,y)=>Number(x.completedAt??0)-Number(y.completedAt??0));
 }
 function merge(a:unknown,b:unknown) {
   const left=normalize(a),right=normalize(b);
