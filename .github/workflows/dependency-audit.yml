@@ -1,0 +1,28 @@
+name: Dependency security audit
+on:
+  push:
+    branches: [fix/final-hardening, main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Inspect lockfile vulnerabilities and compatible updates
+        run: |
+          npm audit --json > /tmp/full.json || true
+          npm audit --omit=dev --json > /tmp/runtime.json || true
+          cp package-lock.json /tmp/original-lock.json
+          cp package.json /tmp/original-package.json
+          npm audit fix --package-lock-only --ignore-scripts --json > /tmp/fix.json || true
+          npm audit --json > /tmp/after.json || true
+          node scripts/dependency_audit.cjs
