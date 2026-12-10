@@ -119,6 +119,8 @@ export async function PUT(request:Request) {
       return fail(400,"data가 필요합니다.");
     // A newer client must never replace previously uploaded learning events.
     const saved=await prisma.$transaction(async(tx)=>{
+      // Serialize read/merge/write so concurrent devices cannot discard a completed report.
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id"=${user.id} FOR UPDATE`;
       const row=await tx.user.findUnique({where:{id:user.id},select:{learningData:true}});
       const data=merge(row?.learningData,body.data);
       await tx.user.update({where:{id:user.id},data:{learningData:data as unknown as Prisma.InputJsonValue}});
