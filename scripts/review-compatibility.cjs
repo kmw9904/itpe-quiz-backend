@@ -29,3 +29,9 @@ assert.equal(review.userState.reviewStateByKey["linux_master2_stage2:q"].wrong,f
 assert.equal(review.userState.reviewStateByKey["network_practical:x"].at,20);
 assert.equal(Object.keys(review.userState.reviewStateByKey).length,2);
 console.log("PASS: manual review status payload is preserved and validated.");
+
+const first=m.exports.normalizeFirstSubmissions({q:{choice:2,inputs:["  x\n    y",""],order:[3,2,1]},invalid:{choice:"2",inputs:[]}});
+assert.deepEqual(JSON.parse(JSON.stringify(first)),{q:{choice:2,inputs:["  x\n    y",""],order:[3,2,1]}});
+const resumed=normalizeLocalSnapshot({inProgress:{examId:"network_practical",mode:"wrong",deckIds:["q"],index:0,savedAt:100,perQuestion:{firstSubmissionByQid:first}}});
+assert.deepEqual(JSON.parse(JSON.stringify(resumed.inProgress.perQuestion.firstSubmissionByQid)),JSON.parse(JSON.stringify(first)));
+console.log("PASS: original submission survives server normalization and resume.");

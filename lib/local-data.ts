@@ -9,7 +9,21 @@ export type SubjectScores = {
   subject4: number;
 };
 
+export type FirstSubmission = {choice:number|null;inputs:string[];order?:number[]};
+export type FirstSubmissions=Record<string,FirstSubmission>;
+export function normalizeFirstSubmissions(value:unknown):FirstSubmissions{
+  if(!value||typeof value!=="object"||Array.isArray(value))return {};
+  return Object.fromEntries(Object.entries(value).flatMap(([id,item])=>{
+    if(!item||typeof item!=="object"||Array.isArray(item))return [];
+    const v=item as Partial<FirstSubmission>;
+    if(!Array.isArray(v.inputs)||!v.inputs.every(x=>typeof x==="string")||
+      !(v.choice===null||Number.isInteger(v.choice)))return [];
+    const order=Array.isArray(v.order)&&v.order.every(x=>Number.isInteger(x))?[...v.order]:undefined;
+    return [[id,{choice:v.choice as number|null,inputs:[...v.inputs],...(order?{order}:{})}]];
+  }));
+}
 export type PerQuestionProgress = {
+  firstSubmissionByQid?:FirstSubmissions;
   inputsByQid: Record<string, string[]>;
   isCheckedByQid: Record<string, boolean>;
   isCorrectByQid: Record<string, boolean>;
@@ -177,6 +191,7 @@ export function normalizePerQuestionProgress(value: unknown): PerQuestionProgres
     choiceCheckedByQid: parseBooleanRecord(raw.choiceCheckedByQid),
     eliminatedChoiceNosByQid: parseNumberArrayRecord(raw.eliminatedChoiceNosByQid),
     unsureByQid: parseBooleanRecord(raw.unsureByQid),
+    firstSubmissionByQid:normalizeFirstSubmissions(raw.firstSubmissionByQid),
   };
 }
 

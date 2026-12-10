@@ -63,6 +63,18 @@ function union(a:Item[],b:Item[],key:(x:Item)=>string,at:(x:Item)=>number,max:nu
   }
   return [...map.values()].sort((x,y)=>at(x)-at(y)).slice(-max);
 }
+function mergeStudyRuns(a:Item[],b:Item[]){
+  const map=new Map<string,Item>();
+  for(const item of [...a,...b]){
+    if(typeof item.id!=="string")continue;
+    const prev=map.get(item.id);
+    if(!prev){map.set(item.id,item);continue;}
+    const newer=Number(item.completedAt??0)>=Number(prev.completedAt??0)?item:prev;
+    const report=prev.report??item.report;
+    map.set(item.id,report?{...newer,report}:newer);
+  }
+  return [...map.values()].sort((x,y)=>Number(x.completedAt??0)-Number(y.completedAt??0)).slice(-200);
+}
 function merge(a:unknown,b:unknown) {
   const left=normalize(a),right=normalize(b);
   const time=(field:string)=>(x:Item)=>typeof x[field]==="number"?x[field] as number:0;
@@ -76,7 +88,7 @@ function merge(a:unknown,b:unknown) {
     unsure:union(left.unsure,right.unsure,perQuestion,time("addedAt"),2000).filter(e=>time("addedAt")(e)>(removed[perQuestion(e)]??0)),
     wrongReasons:union(left.wrongReasons,right.wrongReasons,perQuestion,time("updatedAt"),2000),
     topicTrainings:union(left.topicTrainings,right.topicTrainings,keyId,time("completedAt"),200),
-    studyRuns:union(left.studyRuns,right.studyRuns,keyId,time("completedAt"),200),
+    studyRuns:mergeStudyRuns(left.studyRuns,right.studyRuns),
   };
 }
 export async function GET(request:Request) {
