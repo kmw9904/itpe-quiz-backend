@@ -2,12 +2,13 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { fail } from "@/lib/http";
-import { toJson } from "@/lib/local-data";
+import { normalizePerQuestionProgress } from "@/lib/local-data";
+import { mergeExamAttempts } from "@/lib/merge-exam-attempts";
 
 const attemptSchema = z.object({
   examId: z.enum(["itpe", "bigdata", "bigdata_practical", "gov", "network", "network_practical", "linux_master2_stage2"]),
   year: z.number().int().positive(),
-  round: z.number().int().positive(),
+  round: z.number().int().nonnegative(),
   attempt: z.object({
     score: z.number().finite().nonnegative(),
     total: z.number().int().positive(),
@@ -71,59 +72,15 @@ export async function POST(request: Request) {
     const { user } = await requireUser(request);
     const body = attemptSchema.parse(await request.json());
 
-    const result = await prisma.$transaction(async (tx) => {
-      const parent = await tx.examResult.upsert({
-        where: {
-          userId_examId_year_round: {
-            userId: user.id,
-            examId: body.examId,
-            year: body.year,
-            round: body.round,
-          },
-        },
-        create: {
-          userId: user.id,
-          examId: body.examId,
-          year: body.year,
-          round: body.round,
-          updatedAt: new Date(),
-        },
-        update: {
-          updatedAt: new Date(),
-        },
-        include: {
-          attempts: {
-            orderBy: { attemptNo: "desc" },
-            take: 1,
-          },
-        },
-      });
-
-      const lastAttemptNo = parent.attempts[0]?.attemptNo ?? 0;
-
-      const created = await tx.examAttempt.create({
-        data: {
-          examResultId: parent.id,
-          attemptNo: lastAttemptNo + 1,
-          score: Math.round(body.attempt.score),
-          exactScore: body.attempt.score,
-          total: body.attempt.total,
-          passed: body.attempt.passed,
-          wrongQids: body.attempt.wrongQids,
-          createdAt: new Date(body.attempt.createdAt ?? Date.now()),
-          subjectScores: body.attempt.subjectScores ? toJson(body.attempt.subjectScores) : undefined,
-          perQuestionSnapshot: body.attempt.perQuestionSnapshot ? toJson(body.attempt.perQuestionSnapshot) : undefined,
-          choiceOrderByQid: body.attempt.choiceOrderByQid ? toJson(body.attempt.choiceOrderByQid) : undefined,
-        },
-      });
-
-      return created;
-    });
+    const attempt={...body.attempt,attemptNo:1,createdAt:body.attempt.createdAt??Date.now(),
+      perQuestionSnapshot:body.attempt.perQuestionSnapshot?normalizePerQuestionProgress(body.attempt.perQuestionSnapshot):undefined};
+    const merged=await mergeExamAttempts(user.id,[{examId:body.examId,year:body.year,round:body.round,updatedAt:attempt.createdAt,attempts:[attempt]}]);
+    const result=merged.matched[0];
 
     return Response.json({
       ok: true,
       message: "시험 결과가 저장되었습니다.",
-      attempt: {...result,score:result.exactScore??result.score},
+      attempt: result,
     });
   } catch (error) {
     if (error instanceof Error && error.message === "UNAUTHORIZED") {

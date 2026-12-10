@@ -24,6 +24,7 @@ export function normalizeFirstSubmissions(value:unknown):FirstSubmissions{
 }
 export type PerQuestionProgress = {
   firstSubmissionByQid?:FirstSubmissions;
+  submissionId?:string;
   inputsByQid: Record<string, string[]>;
   isCheckedByQid: Record<string, boolean>;
   isCorrectByQid: Record<string, boolean>;
@@ -192,6 +193,7 @@ export function normalizePerQuestionProgress(value: unknown): PerQuestionProgres
     eliminatedChoiceNosByQid: parseNumberArrayRecord(raw.eliminatedChoiceNosByQid),
     unsureByQid: parseBooleanRecord(raw.unsureByQid),
     firstSubmissionByQid:normalizeFirstSubmissions(raw.firstSubmissionByQid),
+    ...(typeof raw.submissionId==="string"&&raw.submissionId.length>0&&raw.submissionId.length<=200?{submissionId:raw.submissionId}:{}),
   };
 }
 

@@ -111,6 +111,7 @@ export async function DELETE(request: Request) {
     const { user } = await requireUser(request);
     const body = deleteSchema.parse(await request.json().catch(() => ({})));
 
+    if(!body.examId)return fail(400,"삭제할 시험을 지정해 주세요.");
     const deleted = await prisma.inProgressSession.deleteMany({
       where: {
         userId: user.id,

@@ -35,3 +35,24 @@ assert.deepEqual(JSON.parse(JSON.stringify(first)),{q:{choice:2,inputs:["  x\n  
 const resumed=normalizeLocalSnapshot({inProgress:{examId:"network_practical",mode:"wrong",deckIds:["q"],index:0,savedAt:100,perQuestion:{firstSubmissionByQid:first}}});
 assert.deepEqual(JSON.parse(JSON.stringify(resumed.inProgress.perQuestion.firstSubmissionByQid)),JSON.parse(JSON.stringify(first)));
 console.log("PASS: original submission survives server normalization and resume.");
+
+const submission=normalizeLocalSnapshot({userState:{examResults:[{examId:"linux_master2_stage2",year:2023,round:3,attempts:[{attemptNo:1,score:73.75,total:100,createdAt:1,wrongQids:[],perQuestionSnapshot:{submissionId:"pc-session",selectedChoiceByQid:{q:2}}}]}]}}).userState.examResults[0].attempts[0];
+assert.equal(submission.perQuestionSnapshot.submissionId,"pc-session");
+const identity={exports:{}};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync("lib/exam-attempt-identity.ts","utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS}}).outputText,{module:identity,exports:identity.exports});
+const {planAttempts}=identity.exports;
+const a=(id,at,score=80)=>({...submission,attemptNo:1,createdAt:at,score,perQuestionSnapshot:{...submission.perQuestionSnapshot,submissionId:id}});
+const pc=a("pc",100),phone=a("phone",100,90);
+const result=planAttempts([pc],[phone],"linux_master2_stage2");
+assert.equal(result.creates.length,1);assert.equal(result.creates[0].attemptNo,2);
+assert.equal(result.updates.length,0);
+const replay=planAttempts([pc,result.creates[0]],[phone,pc],"linux_master2_stage2");
+assert.equal(replay.creates.length,0);assert.equal(replay.updates.length,0);
+const old={...pc,perQuestionSnapshot:undefined};
+const upgrade=planAttempts([old],[pc],"linux_master2_stage2");
+assert.equal(upgrade.creates.length,0);assert.equal(upgrade.updates[0].perQuestionSnapshot.submissionId,"pc");
+const correction=planAttempts([{...pc,total:400,score:295}],[{...pc,total:100,score:73.75}],"linux_master2_stage2");
+assert.equal(correction.updates[0].score,73.75);
+const stale=planAttempts([pc],[{...pc,perQuestionSnapshot:undefined}],"linux_master2_stage2");
+assert.equal(stale.creates.length,0);assert.equal(stale.updates.length,0);
+console.log("PASS: two devices with same ordinal and timestamp remain distinct, retries are idempotent, legacy enrichment and score migration.");

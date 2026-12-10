@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { mergeExamAttempts } from "@/lib/merge-exam-attempts";
 import {
   normalizeLocalSnapshot,
   normalizeSessionMeta,
@@ -99,71 +100,7 @@ export async function importLocalSnapshotSafe(
     }
   }
 
-  for (const result of snapshot.userState.examResults) {
-    const examResult = await prisma.examResult.upsert({
-      where: {
-        userId_examId_year_round: {
-          userId,
-          examId: toPrismaExamId(result.examId),
-          year: result.year,
-          round: result.round,
-        },
-      },
-      create: {
-        userId,
-        examId: toPrismaExamId(result.examId),
-        year: result.year,
-        round: result.round,
-        updatedAt: new Date(result.updatedAt),
-      },
-      update: {
-        updatedAt: new Date(result.updatedAt),
-      },
-    });
-
-    for (const attempt of result.attempts) {
-      await prisma.examAttempt.upsert({
-        where: {
-          examResultId_attemptNo: {
-            examResultId: examResult.id,
-            attemptNo: attempt.attemptNo,
-          },
-        },
-        create: {
-          examResultId: examResult.id,
-          attemptNo: attempt.attemptNo,
-          score: Math.round(attempt.score),
-          exactScore: attempt.score,
-          total: attempt.total,
-          passed: attempt.passed,
-          wrongQids: attempt.wrongQids,
-          createdAt: new Date(attempt.createdAt),
-          subjectScores: attempt.subjectScores
-            ? toJson(attempt.subjectScores)
-            : undefined,
-          perQuestionSnapshot: attempt.perQuestionSnapshot
-            ? toJson(attempt.perQuestionSnapshot)
-            : undefined,
-          choiceOrderByQid: attempt.choiceOrderByQid ? toJson(attempt.choiceOrderByQid) : undefined,
-        },
-        update: {
-          score: Math.round(attempt.score),
-          exactScore: attempt.score,
-          total: attempt.total,
-          passed: attempt.passed,
-          wrongQids: attempt.wrongQids,
-          createdAt: new Date(attempt.createdAt),
-          subjectScores: attempt.subjectScores
-            ? toJson(attempt.subjectScores)
-            : undefined,
-          perQuestionSnapshot: attempt.perQuestionSnapshot
-            ? toJson(attempt.perQuestionSnapshot)
-            : undefined,
-          choiceOrderByQid: attempt.choiceOrderByQid ? toJson(attempt.choiceOrderByQid) : undefined,
-        },
-      });
-    }
-  }
+  await mergeExamAttempts(userId,snapshot.userState.examResults);
 
   if (snapshot.inProgress) {
     await prisma.inProgressSession.upsert({
