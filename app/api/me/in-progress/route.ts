@@ -2,7 +2,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { fail } from "@/lib/http";
-import { normalizeInProgress, normalizeSessionMeta, toJson, toPrismaExamId } from "@/lib/local-data";
+import { normalizeInProgress } from "@/lib/local-data";
+import {saveProgressSafely,clearProgressSafely} from "@/lib/safe-progress";
 
 const upsertSchema = z.object({
   session: z.unknown(),
@@ -11,6 +12,7 @@ const upsertSchema = z.object({
 const deleteSchema = z.object({
   examId: z.enum(["itpe", "bigdata", "bigdata_practical", "gov", "network", "network_practical", "linux_master2_stage2"]).optional(),
   mode: z.string().optional(),
+  savedBefore:z.number().int().nonnegative().optional(),
 });
 
 export async function GET(request: Request) {
@@ -54,36 +56,7 @@ export async function PUT(request: Request) {
       return fail(400, "유효한 session 값이 필요합니다.");
     }
 
-    const saved = await prisma.inProgressSession.upsert({
-      where: {
-        userId_examId_mode: {
-          userId: user.id,
-          examId: toPrismaExamId(session.examId),
-          mode: session.mode,
-        },
-      },
-      create: {
-        userId: user.id,
-        examId: toPrismaExamId(session.examId),
-        mode: session.mode,
-        deckIds: session.deckIds,
-        index: session.index,
-        activeExam: session.activeExam ? toJson(session.activeExam) : undefined,
-        perQuestion: toJson(session.perQuestion),
-        sessionMeta: toJson(normalizeSessionMeta(session)),
-        examSessionWrongQids: session.examSessionWrongQids ?? [],
-        savedAt: new Date(session.savedAt),
-      },
-      update: {
-        deckIds: session.deckIds,
-        index: session.index,
-        activeExam: session.activeExam ? toJson(session.activeExam) : undefined,
-        perQuestion: toJson(session.perQuestion),
-        sessionMeta: toJson(normalizeSessionMeta(session)),
-        examSessionWrongQids: session.examSessionWrongQids ?? [],
-        savedAt: new Date(session.savedAt),
-      },
-    });
+    const saved=await saveProgressSafely(user.id,session);
 
     return Response.json({
       ok: true,
@@ -112,13 +85,7 @@ export async function DELETE(request: Request) {
     const body = deleteSchema.parse(await request.json().catch(() => ({})));
 
     if(!body.examId)return fail(400,"삭제할 시험을 지정해 주세요.");
-    const deleted = await prisma.inProgressSession.deleteMany({
-      where: {
-        userId: user.id,
-        ...(body.examId ? { examId: body.examId } : {}),
-        ...(body.mode ? { mode: body.mode } : {}),
-      },
-    });
+    const deleted=await clearProgressSafely(user.id,body.examId,body.mode,body.savedBefore);
 
     return Response.json({
       ok: true,

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { mergeExamAttempts } from "@/lib/merge-exam-attempts";
+import { saveProgressSafely } from "@/lib/safe-progress";
 import {
   normalizeLocalSnapshot,
   normalizeSessionMeta,
@@ -102,42 +103,7 @@ export async function importLocalSnapshotSafe(
 
   await mergeExamAttempts(userId,snapshot.userState.examResults);
 
-  if (snapshot.inProgress) {
-    await prisma.inProgressSession.upsert({
-      where: {
-        userId_examId_mode: {
-          userId,
-          examId: toPrismaExamId(snapshot.inProgress.examId),
-          mode: snapshot.inProgress.mode,
-        },
-      },
-      create: {
-        userId,
-        examId: toPrismaExamId(snapshot.inProgress.examId),
-        mode: snapshot.inProgress.mode,
-        deckIds: snapshot.inProgress.deckIds,
-        index: snapshot.inProgress.index,
-        activeExam: snapshot.inProgress.activeExam
-          ? toJson(snapshot.inProgress.activeExam)
-          : undefined,
-        perQuestion: toJson(snapshot.inProgress.perQuestion),
-        sessionMeta: toJson(normalizeSessionMeta(snapshot.inProgress)),
-        examSessionWrongQids: snapshot.inProgress.examSessionWrongQids ?? [],
-        savedAt: new Date(snapshot.inProgress.savedAt),
-      },
-      update: {
-        deckIds: snapshot.inProgress.deckIds,
-        index: snapshot.inProgress.index,
-        activeExam: snapshot.inProgress.activeExam
-          ? toJson(snapshot.inProgress.activeExam)
-          : undefined,
-        perQuestion: toJson(snapshot.inProgress.perQuestion),
-        sessionMeta: toJson(normalizeSessionMeta(snapshot.inProgress)),
-        examSessionWrongQids: snapshot.inProgress.examSessionWrongQids ?? [],
-        savedAt: new Date(snapshot.inProgress.savedAt),
-      },
-    });
-  }
+  if(snapshot.inProgress)await saveProgressSafely(userId,snapshot.inProgress);
 
   return snapshot;
 }
