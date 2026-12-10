@@ -56,3 +56,16 @@ assert.equal(correction.updates[0].score,73.75);
 const stale=planAttempts([pc],[{...pc,perQuestionSnapshot:undefined}],"linux_master2_stage2");
 assert.equal(stale.creates.length,0);assert.equal(stale.updates.length,0);
 console.log("PASS: two devices with same ordinal and timestamp remain distinct, retries are idempotent, legacy enrichment and score migration.");
+
+{
+ const learning={exports:{}};
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync("lib/learning-data.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,{module:learning,exports:learning.exports});
+ const {normalizeLearningData,mergeLearningData}=learning.exports;
+ const runs=Array.from({length:250},(_,i)=>({id:"run-"+i,completedAt:i,report:{version:1}}));
+ assert.equal(normalizeLearningData({studyRuns:runs}).studyRuns.length,250);
+ const changed=mergeLearningData({studyRuns:runs},{studyRuns:[{id:"run-250",completedAt:250}]});
+ assert.equal(changed.studyRuns.length,251);
+ assert.equal(mergeLearningData(changed,{studyRuns:runs.slice(-200)}).studyRuns.length,251);
+ assert.equal(mergeLearningData(changed,{studyRuns:[{id:"run-1",completedAt:999}]}).studyRuns.find(x=>x.id==="run-1").report.version,1);
+ console.log("PASS: >200 completed study records preserved through normalization, partial upload, old client and replay.");
+}
