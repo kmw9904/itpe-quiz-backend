@@ -27,7 +27,16 @@ function mergeProgress(a:Record<string,Item>,b:Record<string,Item>){
   const out={...a};
   for(const [id,r] of Object.entries(b)){
     const current=out[id];
-    if(!current||Number(r.savedAt)>Number(current.savedAt)||(r.savedAt===current.savedAt&&r.deleted===true))out[id]=r;
+    if(!current){out[id]=r;continue;}
+    const newer=Number(r.savedAt)>Number(current.savedAt)||(r.savedAt===current.savedAt&&r.deleted===true)?r:current;
+    const older=newer===r?current:r;
+    if(newer.deleted||older.deleted||typeof newer.studySessionId!=="string"||newer.studySessionId!==older.studySessionId){out[id]=newer;continue;}
+    const rec=(v:unknown):Item=>v&&typeof v==="object"&&!Array.isArray(v)?v as Item:{};
+    const np=rec(newer.perQuestion),op=rec(older.perQuestion);
+    out[id]={...newer,
+      studyFirstAnswers:{...rec(newer.studyFirstAnswers),...rec(older.studyFirstAnswers)},
+      studyPreviewedIds:[...new Set([...(Array.isArray(newer.studyPreviewedIds)?newer.studyPreviewedIds:[]),...(Array.isArray(older.studyPreviewedIds)?older.studyPreviewedIds:[])])],
+      perQuestion:{...np,firstSubmissionByQid:{...rec(np.firstSubmissionByQid),...rec(op.firstSubmissionByQid)}}};
   }
   return out;
 }
